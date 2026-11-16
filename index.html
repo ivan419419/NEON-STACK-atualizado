@@ -9,8 +9,8 @@
 <style>
   :root{--cyan:#58f6ff;--pink:#ff3da8;--amber:#ffb84d;--ink:#080b16;--glass:rgba(10,15,30,.68)}
   *{box-sizing:border-box}
-  html,body{width:100%;height:100%;margin:0;overflow:hidden;background:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#f4fbff;touch-action:manipulation}
-  #game{position:relative;width:100%;height:100%;overflow:hidden;background:#080b16;isolation:isolate;cursor:crosshair}
+  html,body{width:100%;min-height:100%;height:auto;margin:0;overflow-x:hidden;overflow-y:auto;background:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#f4fbff;touch-action:manipulation}
+  #game{position:relative;width:100%;height:100vh;height:100dvh;overflow:hidden;background:#080b16;isolation:isolate;cursor:crosshair}
   canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
   #scene{z-index:0}
   #effects{z-index:2;pointer-events:none}
@@ -91,6 +91,41 @@
   .hud{top:calc(env(safe-area-inset-top,0px) + var(--tg-content-safe-area-inset-top,0px) + 10px)}
   .combo{top:calc(env(safe-area-inset-top,0px) + var(--tg-content-safe-area-inset-top,0px) + 10px)}
   .sound-toggle{top:calc(env(safe-area-inset-top,0px) + var(--tg-content-safe-area-inset-top,0px) + 50px)}
+  html{scroll-behavior:smooth}
+  .games-nav{position:absolute;z-index:7;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 72px);display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border:1px solid rgba(88,246,255,.45);border-radius:999px;background:rgba(7,13,27,.88);color:#9bfaff;font-size:9px;font-weight:900;letter-spacing:.16em;text-decoration:none;box-shadow:0 0 18px rgba(88,246,255,.16);backdrop-filter:blur(8px);transition:transform .18s,background .18s}
+  .games-nav:hover{transform:translateY(-2px);background:rgba(14,30,48,.96)}
+  .games-nav span{font-size:14px;line-height:1}
+  .games-library{position:relative;min-height:100vh;padding:clamp(54px,8vw,92px) clamp(20px,6vw,80px) 36px;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse at 13% 5%,rgba(34,205,230,.11),transparent 34%),radial-gradient(ellipse at 92% 24%,rgba(255,61,168,.1),transparent 32%),#080b16;border-top:1px solid rgba(88,246,255,.2)}
+  .games-library:before{content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;opacity:.17;background-image:linear-gradient(rgba(88,246,255,.15) 1px,transparent 1px),linear-gradient(90deg,rgba(88,246,255,.15) 1px,transparent 1px);background-size:48px 48px;mask-image:linear-gradient(to bottom,black,transparent 88%)}
+  .games-shell{position:relative;z-index:1;max-width:1160px;margin:0 auto}
+  .games-heading{display:flex;align-items:end;justify-content:space-between;gap:24px;margin-bottom:30px}
+  .games-eyebrow{margin:0 0 12px;color:var(--pink);font-size:10px;font-weight:900;letter-spacing:.28em;text-transform:uppercase}
+  .games-heading h2{margin:0;color:#f3fbff;font-size:clamp(36px,6vw,68px);line-height:.98;letter-spacing:-.065em;text-transform:uppercase}
+  .games-heading h2 span{color:var(--cyan);text-shadow:0 0 22px rgba(88,246,255,.22)}
+  .games-intro{max-width:440px;margin:0;color:rgba(219,239,250,.68);font-size:14px;line-height:1.7}
+  .games-count{flex:none;padding:9px 12px;border:1px solid rgba(88,246,255,.24);color:rgba(207,243,250,.76);font-size:9px;font-weight:850;letter-spacing:.14em;text-transform:uppercase}
+  .games-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px}
+  .game-card{position:relative;grid-column:span 2;display:flex;min-height:248px;flex-direction:column;padding:22px;border:1px solid rgba(116,205,232,.2);background:linear-gradient(145deg,rgba(14,24,43,.94),rgba(8,12,25,.96));box-shadow:inset 0 0 24px rgba(47,109,145,.07);overflow:hidden;transition:border-color .2s,transform .2s,box-shadow .2s}
+  .game-card:before{content:"";position:absolute;top:0;left:22px;right:22px;height:1px;background:linear-gradient(90deg,transparent,rgba(88,246,255,.72),transparent)}
+  .game-card:hover{transform:translateY(-4px);border-color:rgba(88,246,255,.5);box-shadow:0 12px 34px rgba(0,0,0,.24),inset 0 0 24px rgba(47,109,145,.1)}
+  .game-card:nth-child(4){grid-column:2/span 2}.game-card:nth-child(5){grid-column:4/span 2}
+  .game-card-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:22px}
+  .game-number{color:rgba(88,246,255,.64);font-size:10px;font-weight:900;letter-spacing:.18em}
+  .game-status{padding:6px 8px;border:1px solid rgba(255,61,168,.3);color:#ff9dcc;font-size:8px;font-weight:900;letter-spacing:.12em;text-align:center;text-transform:uppercase}
+  .game-status.live{border-color:rgba(88,246,255,.3);color:#9bfaff}
+  .game-card h3{margin:0 0 10px;color:#f6fbff;font-size:23px;line-height:1.08;letter-spacing:-.045em}
+  .game-card p{margin:0 0 22px;color:rgba(210,231,243,.65);font-size:12px;line-height:1.65}
+  .game-links{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto}
+  .game-link{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:9px 12px;border:1px solid rgba(136,192,214,.25);color:rgba(227,244,252,.85);font-size:8px;font-weight:900;letter-spacing:.12em;text-decoration:none;text-transform:uppercase;transition:background .18s,border-color .18s,color .18s}
+  .game-link:hover{border-color:rgba(88,246,255,.55);background:rgba(88,246,255,.08);color:#fff}
+  .game-link.primary{border-color:rgba(88,246,255,.5);background:linear-gradient(100deg,rgba(88,246,255,.16),rgba(119,207,255,.08));color:#a5fbff}
+  .games-footer{display:flex;justify-content:space-between;align-items:center;gap:18px;margin-top:26px;padding-top:18px;border-top:1px solid rgba(116,205,232,.12)}
+  .games-footer p{margin:0;color:rgba(190,218,232,.45);font-size:9px;letter-spacing:.12em;text-transform:uppercase}
+  .games-back{color:rgba(155,250,255,.82);font-size:9px;font-weight:900;letter-spacing:.14em;text-decoration:none;text-transform:uppercase}
+  .games-back:hover{color:#fff}
+  @media(max-width:850px){.games-heading{display:block}.games-count{display:inline-block;margin-top:16px}.games-intro{margin-top:16px}.games-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.game-card:nth-child(n){grid-column:auto}}
+  @media(max-width:520px){.games-library{min-height:100vh;padding:52px 17px 26px}.games-heading h2{font-size:clamp(38px,12vw,54px)}.games-grid{grid-template-columns:1fr;gap:12px}.game-card{min-height:0;padding:19px}.game-card-top{margin-bottom:17px}.games-nav{right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 68px);padding:9px 12px}.games-footer{align-items:flex-start;flex-direction:column}}
+  @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.game-card,.games-nav{transition:none}}
 </style>
 </head>
 <body>
@@ -131,11 +166,59 @@
   <div class="hint" id="hint"><b>TOQUE / CLIQUE</b> SOLTA · <b>ESPAÇO</b> TROCA O MATERIAL</div>
   <div class="brand" id="brand"><strong>NEON//STACK</strong>CONSTRUA ACIMA DO CAOS</div>
   <div class="credits">NEON//STACK · Criado por Ivan Moreira de Araújo</div>
+  <a class="games-nav" href="#games-library" aria-label="Abrir a vitrine com cinco jogos">VITRINE <span aria-hidden="true">↓</span></a>
   <div class="scanlines"></div>
   <div class="overlay" id="gameover" role="dialog" aria-modal="true" aria-labelledby="overTitle">
     <div class="panel"><div class="over-kicker">SINAL PERDIDO · TORRE INSTÁVEL</div><h1 id="overTitle">Fim de<br>jogo</h1><p>A gravidade não perdoa. Recalibre o guindaste e tente superar sua altura.</p><div class="final-score"><span id="finalMeters">0</span><small>METROS CONSTRUÍDOS</small></div><button id="restart">REINICIAR TORRE</button><div class="panel-foot">TOQUE NA TELA OU PRESSIONE ENTER</div></div>
   </div>
 </div>
+<section class="games-library" id="games-library" aria-labelledby="games-title">
+  <div class="games-shell">
+    <div class="games-heading">
+      <div>
+        <p class="games-eyebrow">NEON//STACK · ARCADE</p>
+        <h2 id="games-title">Central de<br><span>jogos</span></h2>
+      </div>
+      <div>
+        <p class="games-intro">Cinco jogos em uma vitrine. As demos publicadas abrem direto; quando ainda não há demonstração, o botão leva ao repositório oficial.</p>
+        <div class="games-count">05 JOGOS · 03 DEMOS PUBLICADAS</div>
+      </div>
+    </div>
+    <div class="games-grid">
+      <article class="game-card">
+        <div class="game-card-top"><span class="game-number">01 / 05</span><span class="game-status live">JOGAR NESTA PÁGINA</span></div>
+        <h3>NEON//STACK</h3>
+        <p>Construa a torre da megacidade e busque encaixes perfeitos — a partida está logo acima.</p>
+        <div class="game-links"><a class="game-link primary" href="#game">Jogar agora ↗</a></div>
+      </article>
+      <article class="game-card">
+        <div class="game-card-top"><span class="game-number">02 / 05</span><span class="game-status live">DEMO PUBLICADA</span></div>
+        <h3>Fênix Blast V2</h3>
+        <p>A versão jogável está publicada. Abra a demo para jogar ou consulte o repositório oficial.</p>
+        <div class="game-links"><a class="game-link primary" href="https://fenix-blast.vercel.app" target="_blank" rel="noopener noreferrer">Abrir demo ↗</a><a class="game-link" href="https://github.com/ivan419419/projeto-F-nix_blast" target="_blank" rel="noopener noreferrer">Repositório</a></div>
+      </article>
+      <article class="game-card">
+        <div class="game-card-top"><span class="game-number">03 / 05</span><span class="game-status">2 REPOSITÓRIOS</span></div>
+        <h3>BOOMEX</h3>
+        <p>Duas versões disponíveis no GitHub. Ainda não há uma demo pública configurada.</p>
+        <div class="game-links"><a class="game-link" href="https://github.com/ivan419419/boomex" target="_blank" rel="noopener noreferrer">boomex</a><a class="game-link" href="https://github.com/ivan419419/boomex-web" target="_blank" rel="noopener noreferrer">boomex-web</a></div>
+      </article>
+      <article class="game-card">
+        <div class="game-card-top"><span class="game-number">04 / 05</span><span class="game-status live">DEMO PUBLICADA</span></div>
+        <h3>Bolhas em Órbita</h3>
+        <p>A versão publicada está pronta para jogar. Também é possível abrir o repositório do projeto.</p>
+        <div class="game-links"><a class="game-link primary" href="https://meu-jogo-bolhas.vercel.app" target="_blank" rel="noopener noreferrer">Abrir demo ↗</a><a class="game-link" href="https://github.com/ivan419419/meu-jogo-bolhas" target="_blank" rel="noopener noreferrer">Repositório</a></div>
+      </article>
+      <article class="game-card">
+        <div class="game-card-top"><span class="game-number">05 / 05</span><span class="game-status">REPOSITÓRIO</span></div>
+        <h3>Minijogos</h3>
+        <p>Uma coleção de minijogos no repositório de Isadora; sem demo pública configurada.</p>
+        <div class="game-links"><a class="game-link" href="https://github.com/ivan419419/Isadora-Moreira-Silva" target="_blank" rel="noopener noreferrer">Abrir repositório ↗</a></div>
+      </article>
+    </div>
+    <div class="games-footer"><p>NEON//STACK · Criado por Ivan Moreira de Araújo</p><a class="games-back" href="#game">↑ Voltar ao jogo</a></div>
+  </div>
+</section>
 <script>
 (()=>{
   'use strict';
@@ -328,11 +411,11 @@
   }
   function render(){ctx.save();ctx.translate(screenShakeX,screenShakeY);drawSky();drawCity();drawGroundResources();drawTower();drawLayka();ctx.restore();fx.clearRect(0,0,W.w,W.h);drawParticles();}
   function loop(now){const dt=Math.min(.035,(now-last)/1000||0);last=now;update(dt,now);render();requestAnimationFrame(loop);}
-  game.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;unlockAudio();if(state==='playing')release();else if(state==='gameover'){playSound('restart');initGame();}});
+  game.addEventListener('pointerdown',e=>{if(e.target.closest('button,a'))return;unlockAudio();if(state==='playing')release();else if(state==='gameover'){playSound('restart');initGame();}});
   document.getElementById('restart').addEventListener('click',e=>{e.stopPropagation();unlockAudio();playSound('restart');initGame();});
   typeToggle.addEventListener('click',e=>{e.stopPropagation();toggleBlockType();});
   soundToggle.addEventListener('click',e=>{e.stopPropagation();toggleSound();});
-  window.addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();unlockAudio();if(state==='gameover')initGame();else toggleBlockType();}else if(e.code==='Enter'){e.preventDefault();unlockAudio();if(state==='gameover'){playSound('restart');initGame();}else release();}});
+  window.addEventListener('keydown',e=>{if(e.target.closest('a,button')||game.getBoundingClientRect().bottom<=innerHeight/2)return;if(e.code==='Space'){e.preventDefault();unlockAudio();if(state==='gameover')initGame();else toggleBlockType();}else if(e.code==='Enter'){e.preventDefault();unlockAudio();if(state==='gameover'){playSound('restart');initGame();}else release();}});
   window.addEventListener('resize',()=>{resize();});
   (function initTelegram(){const tg=window.Telegram&&Telegram.WebApp;if(!tg)return;try{tg.ready();tg.expand();if(tg.disableVerticalSwipes)tg.disableVerticalSwipes();if(tg.setHeaderColor)tg.setHeaderColor('#080b16');if(tg.setBackgroundColor)tg.setBackgroundColor('#080b16');if(tg.onEvent)tg.onEvent('viewportChanged',()=>{resize();layoutHud();});}catch(e){}})();
   updateSoundButton();resize();setTimeout(layoutHud,300);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(layoutHud);requestAnimationFrame(loop);
