@@ -4,13 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#080b16">
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
+<script src="telegram-web-app.js"></script>
 <title>NEON//STACK — Torre de Megacidade</title>
 <style>
   :root{--cyan:#58f6ff;--pink:#ff3da8;--amber:#ffb84d;--ink:#080b16}
   *{box-sizing:border-box}
-  html,body{width:100%;min-height:100%;height:auto;margin:0;overflow-x:hidden;overflow-y:auto;background:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#f4fbff;touch-action:manipulation}
-  #game{position:relative;width:100%;height:100vh;height:100dvh;overflow:hidden;background:#080b16;isolation:isolate;cursor:crosshair}
+  html,body{width:100%;min-height:100%;height:auto;margin:0;overflow-x:hidden;overflow-y:auto;background:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#f4fbff;touch-action:manipulation;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;text-size-adjust:100%;-webkit-text-size-adjust:100%}
+  #game{position:relative;width:100%;height:100vh;height:100dvh;height:100svh;overflow:hidden;background:#080b16;isolation:isolate;cursor:crosshair}
+  .best-line{font-size:9px;letter-spacing:.22em;color:rgba(202,230,244,.72);margin:10px 0 0;text-transform:uppercase}
+  .best-line b{color:var(--amber);font-weight:900}
+  #rotate-hint{display:none}
+  @media (orientation:landscape) and (max-height:480px) and (pointer:coarse){#rotate-hint{position:fixed;z-index:30;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(4,7,16,.92);color:#9bfaff;font-size:11px;font-weight:900;letter-spacing:.18em;text-align:center;text-transform:uppercase}}
   canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
   #scene{z-index:0}
   #effects{z-index:2;pointer-events:none}
@@ -123,12 +132,15 @@
   .games-footer p{margin:0;color:rgba(190,218,232,.45);font-size:9px;letter-spacing:.12em;text-transform:uppercase}
   .games-back{color:rgba(155,250,255,.82);font-size:9px;font-weight:900;letter-spacing:.14em;text-decoration:none;text-transform:uppercase}
   .games-back:hover{color:#fff}
+  .privacy-link{color:rgba(255,157,204,.82);font-weight:900;text-decoration:none;letter-spacing:.12em}
+  .privacy-link:hover{color:#fff}
   @media(max-width:850px){.games-heading{display:block}.games-count{display:inline-block;margin-top:16px}.games-intro{margin-top:16px}.games-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.game-card:nth-child(n){grid-column:auto}}
   @media(max-width:520px){.games-library{min-height:100vh;padding:52px 17px 26px}.games-heading h2{font-size:clamp(38px,12vw,54px)}.games-grid{grid-template-columns:1fr;gap:12px}.game-card{min-height:0;padding:19px}.game-card-top{margin-bottom:17px}.games-nav{right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 68px);padding:9px 12px}.games-footer{align-items:flex-start;flex-direction:column}}
   @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.game-card,.games-nav{transition:none}}
 </style>
 </head>
 <body>
+<div id="rotate-hint">Gire o dispositivo para o modo retrato</div>
 <div id="game" aria-label="Jogo Neon Stack. Toque ou clique para soltar o bloco; pressione espaço para alternar madeira e pedra.">
   <canvas id="scene"></canvas>
   <div id="crane" aria-hidden="true">
@@ -169,7 +181,7 @@
   <a class="games-nav" href="#games-library" aria-label="Abrir a vitrine com cinco jogos">VITRINE <span aria-hidden="true">↓</span></a>
   <div class="scanlines"></div>
   <div class="overlay" id="gameover" role="dialog" aria-modal="true" aria-labelledby="overTitle">
-    <div class="panel"><div class="over-kicker">SINAL PERDIDO · TORRE INSTÁVEL</div><h1 id="overTitle">Fim de<br>jogo</h1><p>A gravidade não perdoa. Recalibre o guindaste e tente superar sua altura.</p><div class="final-score"><span id="finalMeters">0</span><small>METROS CONSTRUÍDOS</small></div><button id="restart">REINICIAR TORRE</button><div class="panel-foot">TOQUE NA TELA OU PRESSIONE ENTER</div></div>
+    <div class="panel"><div class="over-kicker">SINAL PERDIDO · TORRE INSTÁVEL</div><h1 id="overTitle">Fim de<br>jogo</h1><p>A gravidade não perdoa. Recalibre o guindaste e tente superar sua altura.</p><div class="final-score"><span id="finalMeters">0</span><small>METROS CONSTRUÍDOS</small></div><div class="best-line">RECORDE PESSOAL: <b id="bestMeters">0</b> M</div><button id="restart">REINICIAR TORRE</button><div class="panel-foot">TOQUE NA TELA OU PRESSIONE ENTER</div></div>
   </div>
 </div>
 <section class="games-library" id="games-library" aria-labelledby="games-title">
@@ -216,7 +228,7 @@
         <div class="game-links"><a class="game-link" href="https://github.com/ivan419419/Isadora-Moreira-Silva" target="_blank" rel="noopener noreferrer">Abrir repositório ↗</a></div>
       </article>
     </div>
-    <div class="games-footer"><p>NEON//STACK · Criado por Ivan Moreira de Araújo</p><a class="games-back" href="#game">↑ Voltar ao jogo</a></div>
+    <div class="games-footer"><p>NEON//STACK · Criado por Ivan Moreira de Araújo · <a class="privacy-link" href="privacy.html">Privacidade</a></p><a class="games-back" href="#game">↑ Voltar ao jogo</a></div>
   </div>
 </section>
 <script>
@@ -226,9 +238,14 @@
   const fxCanvas=document.getElementById('effects'), fx=fxCanvas.getContext('2d');
   const crane=document.getElementById('crane'), metersEl=document.getElementById('meters'), comboEl=document.getElementById('combo'), comboCaption=document.getElementById('comboCaption');
   const woodCountEl=document.getElementById('woodCount'),stoneCountEl=document.getElementById('stoneCount'),woodRateEl=document.getElementById('woodRate'),stoneRateEl=document.getElementById('stoneRate'),typeToggle=document.getElementById('typeToggle');
-  const brandEl=document.getElementById('brand'),hint=document.getElementById('hint'), toast=document.getElementById('toast'), flash=document.getElementById('flash'), overlay=document.getElementById('gameover'),soundToggle=document.getElementById('soundToggle');
+  const brandEl=document.getElementById('brand'),hint=document.getElementById('hint'), toast=document.getElementById('toast'), flash=document.getElementById('flash'), overlay=document.getElementById('gameover'),soundToggle=document.getElementById('soundToggle'),bestMetersEl=document.getElementById('bestMeters');
   const rand=(a,b)=>a+Math.random()*(b-a), clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-  let audioCtx=null,masterGain=null,soundEnabled=true;
+  const BEST_KEY='neonstack.best',SOUND_KEY='neonstack.sound';
+  function storageGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
+  function storageSet(k,v){try{localStorage.setItem(k,v);}catch(e){}}
+  let bestMeters=parseFloat(storageGet(BEST_KEY))||0;
+  let audioCtx=null,masterGain=null;
+  let soundEnabled=storageGet(SOUND_KEY)!=='off';
   function unlockAudio(){
     const AudioContextClass=window.AudioContext||window.webkitAudioContext;
     if(!AudioContextClass)return;
@@ -253,7 +270,7 @@
     else if(kind==='restart'){tone(390,520,.12,'sine',.12);tone(520,780,.16,'sine',.12,.1);}
   }
   function updateSoundButton(){soundToggle.textContent=soundEnabled?'♫ SOM ATIVO':'♫ SOM MUDO';soundToggle.setAttribute('aria-pressed',String(soundEnabled));soundToggle.setAttribute('aria-label',soundEnabled?'Desativar sons':'Ativar sons');}
-  function toggleSound(){soundEnabled=!soundEnabled;updateSoundButton();if(soundEnabled){unlockAudio();if(masterGain)masterGain.gain.setTargetAtTime(.16,audioCtx.currentTime,.02);playSound('switch');}else if(masterGain)masterGain.gain.setTargetAtTime(0,audioCtx.currentTime,.02);}
+  function toggleSound(){soundEnabled=!soundEnabled;updateSoundButton();storageSet(SOUND_KEY,soundEnabled?'on':'off');if(soundEnabled){unlockAudio();if(masterGain)masterGain.gain.setTargetAtTime(.16,audioCtx.currentTime,.02);playSound('switch');}else if(masterGain)masterGain.gain.setTargetAtTime(0,audioCtx.currentTime,.02);}
   const W={w:innerWidth,h:innerHeight,dpr:1};
   const blockH=34, gravity=1750;
   let blockBaseW=clamp(innerWidth*.25,104,166);
@@ -424,7 +441,7 @@
     if(state==='playing'){woodInventory+=woodRate*dt;stoneInventory+=stoneRate*dt;}resourceUiTimer+=dt;if(resourceUiTimer>=.1){resourceUiTimer=0;updateResourceUI();}
     resourceSpawnTimer-=dt;if(resourceSpawnTimer<=0){groundResources.push({x:rand(14,W.w-14),y:W.h-rand(35,46),type:Math.random()<.52?'tree':'ore',age:0,life:rand(5,9),size:rand(.72,1.15)});resourceSpawnTimer=rand(.9,1.8);}for(let i=groundResources.length-1;i>=0;i--){groundResources[i].age+=dt;if(groundResources[i].age>=groundResources[i].life)groundResources.splice(i,1);}
     if(active&&active.falling){active.vy+=gravity*dt;active.y+=active.vy*dt;const target=blocks[blocks.length-1].y-blockH;if(!active.miss&&active.y>=target){active.y=target;placeOrMiss();}}
-    if(state==='fallingout'&&active){active.vy+=gravity*dt;active.y+=active.vy*dt;if(now>failAt){state='gameover';document.getElementById('finalMeters').textContent=(meters*3.2).toFixed(1);overlay.classList.add('show');}}
+    if(state==='fallingout'&&active){active.vy+=gravity*dt;active.y+=active.vy*dt;if(now>failAt){state='gameover';const finalMeters=meters*3.2;document.getElementById('finalMeters').textContent=finalMeters.toFixed(1);if(finalMeters>bestMeters){bestMeters=finalMeters;storageSet(BEST_KEY,bestMeters.toFixed(1));}if(bestMetersEl)bestMetersEl.textContent=bestMeters.toFixed(1);overlay.classList.add('show');}}
     if(shakeTime>0){shakeTime-=dt;const power=shake*Math.max(0,shakeTime/.65);screenShakeX=rand(-power,power);screenShakeY=rand(-power,power);}else{screenShakeX=screenShakeY=0;}
     updateParticles(dt);updateLayka(dt);
   }
@@ -436,10 +453,38 @@
   soundToggle.addEventListener('click',e=>{e.stopPropagation();toggleSound();});
   window.addEventListener('keydown',e=>{if(e.target.closest('a,button')||game.getBoundingClientRect().bottom<=innerHeight/2)return;if(e.code==='Space'){e.preventDefault();unlockAudio();if(state==='gameover')initGame();else toggleBlockType();}else if(e.code==='Enter'){e.preventDefault();unlockAudio();if(state==='gameover'){playSound('restart');initGame();}else release();}});
   window.addEventListener('resize',scheduleResize);
-  (function initTelegram(){const tg=window.Telegram&&Telegram.WebApp;if(!tg)return;try{tg.ready();tg.expand();if(tg.disableVerticalSwipes)tg.disableVerticalSwipes();if(tg.setHeaderColor)tg.setHeaderColor('#080b16');if(tg.setBackgroundColor)tg.setBackgroundColor('#080b16');if(tg.onEvent)tg.onEvent('viewportChanged',()=>{scheduleResize();layoutHud();});}catch(e){}})();
+  let telegramReadyDone=false;
+  function initTelegram(){
+    if(telegramReadyDone)return;
+    const tg=window.Telegram&&window.Telegram.WebApp;if(!tg)return;
+    telegramReadyDone=true;
+    try{
+      tg.ready();tg.expand();
+      if(tg.disableVerticalSwipes)tg.disableVerticalSwipes();
+      if(tg.setHeaderColor)tg.setHeaderColor('#080b16');
+      if(tg.setBackgroundColor)tg.setBackgroundColor('#080b16');
+      if(tg.setBottomBarColor)tg.setBottomBarColor('#080b16');
+      if(tg.onEvent)tg.onEvent('viewportChanged',()=>{scheduleResize();layoutHud();});
+      if(tg.onEvent)tg.onEvent('themeChanged',()=>{scheduleResize();});
+      const syncBackButton=()=>{
+        if(!tg.BackButton)return;
+        if(location.hash==='#games-library'){tg.BackButton.show();}
+        else{tg.BackButton.hide();}
+      };
+      if(tg.BackButton&&tg.BackButton.onClick){
+        tg.BackButton.onClick(()=>{if(location.hash==='#games-library'){history.back();}else{tg.close();}});
+        window.addEventListener('hashchange',syncBackButton);
+        syncBackButton();
+      }
+    }catch(e){}
+  }
+  if(window.NEON_TELEGRAM&&typeof window.NEON_TELEGRAM.whenReady==='function'){
+    window.NEON_TELEGRAM.whenReady(initTelegram);
+    window.addEventListener('neon:telegram-ready',initTelegram);
+  }else{initTelegram();}
+  if(bestMetersEl)bestMetersEl.textContent=bestMeters.toFixed(1);
   updateSoundButton();resize();setTimeout(layoutHud,300);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(layoutHud);requestAnimationFrame(loop);
 })();
 </script>
-</div>
 </body>
 </html>

@@ -1,0 +1,22 @@
+{
+  "name": "neon-stack",
+  "version": "1.0.0",
+  "private": true,
+  "description": "NEON//STACK - torre de megacidade para Telegram e Android (Capacitor)",
+  "author": "Ivan Moreira de Araujo",
+  "license": "UNLICENSED",
+  "scripts": {
+    "prepare:web": "node scripts/prepare-web.js",
+    "branding": "python3 scripts/generate-branding.py",
+    "cap:add:android": "npm run prepare:web && node ./node_modules/@capacitor/cli/bin/capacitor add android",
+    "copy": "npm run prepare:web && node ./node_modules/@capacitor/cli/bin/capacitor copy android",
+    "sync": "npm run prepare:web && node ./node_modules/@capacitor/cli/bin/capacitor sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "7.6.11",
+    "@capacitor/core": "7.6.11"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "7.6.11"
+  }
+}
