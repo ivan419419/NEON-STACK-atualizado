@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#080b16">
 <title>NEON//STACK — Torre de Megacidade</title>
 <style>
-  :root{--cyan:#58f6ff;--pink:#ff3da8;--amber:#ffb84d;--ink:#080b16;--glass:rgba(10,15,30,.68)}
+  :root{--cyan:#58f6ff;--pink:#ff3da8;--amber:#ffb84d;--ink:#080b16}
   *{box-sizing:border-box}
   html,body{width:100%;height:100%;margin:0;overflow:hidden;background:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#f4fbff;touch-action:manipulation}
   #game{position:relative;width:100%;height:100%;overflow:hidden;background:#080b16;isolation:isolate;cursor:crosshair}
@@ -167,9 +167,10 @@
   function updateSoundButton(){soundToggle.textContent=soundEnabled?'♫ SOM ATIVO':'♫ SOM MUDO';soundToggle.setAttribute('aria-pressed',String(soundEnabled));soundToggle.setAttribute('aria-label',soundEnabled?'Desativar sons':'Ativar sons');}
   function toggleSound(){soundEnabled=!soundEnabled;updateSoundButton();if(soundEnabled){unlockAudio();if(masterGain)masterGain.gain.setTargetAtTime(.16,audioCtx.currentTime,.02);playSound('switch');}else if(masterGain)masterGain.gain.setTargetAtTime(0,audioCtx.currentTime,.02);}
   const W={w:innerWidth,h:innerHeight,dpr:1};
-  const blockH=34, blockBaseW=clamp(innerWidth*.25,104,166), gravity=1750;
-  let blocks=[], active=null, particles=[], stars=[], buildings=[], clouds=[], groundResources=[],resourceSpawnTimer=0,t=0,last=performance.now(),camera=0,cameraTarget=0,meters=0,combo=0,best=0,state='playing',craneX=innerWidth/2,craneDir=1,shake=0,shakeTime=0,failAt=0,screenShakeX=0,screenShakeY=0;
-  let topOffset=96,craneS=1,dogMax=9999;
+  const blockH=34, gravity=1750;
+  let blockBaseW=clamp(innerWidth*.25,104,166);
+  let blocks=[], active=null, particles=[], stars=[], buildings=[], clouds=[], groundResources=[],resourceSpawnTimer=0,t=0,last=performance.now(),camera=0,cameraTarget=0,meters=0,combo=0,state='playing',craneX=innerWidth/2,shake=0,shakeTime=0,failAt=0,screenShakeX=0,screenShakeY=0;
+  let topOffset=96,craneS=1,dogMax=9999,resizeTimer=0,cloudSprite=null;
   let selectedType='wood',woodInventory=0,stoneInventory=0,woodRate=0,stoneRate=0,resourceUiTimer=0;
 
   function layoutHud(){
@@ -183,10 +184,24 @@
   function activeY0(){return topOffset+109*craneS;}
   function hookY0(){return topOffset+98*craneS;}
   function resize(){
+    const oldW=W.w,oldH=W.h;
     W.w=innerWidth;W.h=innerHeight;W.dpr=Math.min(devicePixelRatio||1,2);
-    for(const c of [canvas,fxCanvas]){c.width=Math.round(W.w*W.dpr);c.height=Math.round(W.h*W.dpr);c.style.width=W.w+'px';c.style.height=W.h+'px';}
+    blockBaseW=clamp(W.w*.25,104,166);
+    const pw=Math.round(W.w*W.dpr),ph=Math.round(W.h*W.dpr);
+    for(const c of [canvas,fxCanvas]){if(c.width!==pw||c.height!==ph){c.width=pw;c.height=ph;c.style.width=W.w+'px';c.style.height=W.h+'px';}}
     ctx.setTransform(W.dpr,0,0,W.dpr,0,0);fx.setTransform(W.dpr,0,0,W.dpr,0,0);
-    makeBackground(); if(!blocks.length) initGame(); layoutHud();
+    if(!stars.length||W.w!==oldW||W.h!==oldH)makeBackground();
+    if(!blocks.length)initGame();
+    else if(W.h!==oldH){const dh=W.h-oldH;for(const b of blocks)b.y+=dh;if(active&&active.falling)active.y+=dh;}
+    layoutHud();
+  }
+  function scheduleResize(){clearTimeout(resizeTimer);resizeTimer=setTimeout(resize,150);}
+  function makeCloudSprite(){
+    const pad=42,sx=clamp(W.dpr||1,1,2),bw=210+pad*2,bh=40+pad*2;
+    const el=document.createElement('canvas');el.width=Math.ceil(bw*sx);el.height=Math.ceil(bh*sx);
+    const c=el.getContext('2d');c.scale(sx,sx);c.filter='blur(17px)';c.fillStyle='#91a9df';
+    c.beginPath();c.ellipse(pad+105,pad+20,105,20,0,0,Math.PI*2);c.fill();
+    cloudSprite={el,w:bw,h:bh};
   }
   function makeBackground(){
     stars=Array.from({length:Math.floor(W.w*W.h/8500)},()=>({x:rand(0,W.w),y:rand(0,W.h*.7),r:rand(.4,1.65),phase:rand(0,8),speed:rand(.5,2),color:Math.random()<.55?'#8cefff':'#ff83c4'}));
@@ -200,11 +215,13 @@
       } buildings.push(arr);
     }
     groundResources=Array.from({length:7},()=>({x:rand(18,W.w-18),y:W.h-rand(35,46),type:Math.random()<.52?'tree':'ore',age:rand(0,4),life:rand(5,9),size:rand(.72,1.15)}));resourceSpawnTimer=1.1;
+    makeCloudSprite();
   }
   function initGame(){
+    blockBaseW=clamp(W.w*.25,104,166);
     const baseY=W.h-105;
     blocks=[{x:W.w/2,y:baseY,width:blockBaseW,height:blockH,base:true,perfect:false,type:'base'}];
-    camera=0;cameraTarget=0;meters=0;combo=0;particles=[];state='playing';active=null;craneX=W.w/2;craneDir=1;shake=0;shakeTime=0;failAt=0;selectedType='wood';woodInventory=0;stoneInventory=0;woodRate=0;stoneRate=0;resourceUiTimer=0;
+    camera=0;cameraTarget=0;meters=0;combo=0;particles=[];state='playing';active=null;craneX=W.w/2;shake=0;shakeTime=0;failAt=0;selectedType='wood';woodInventory=0;stoneInventory=0;woodRate=0;stoneRate=0;resourceUiTimer=0;
     overlay.classList.remove('show');metersEl.textContent='0';comboEl.textContent='× 0';comboEl.classList.remove('hot');comboCaption.textContent='PRECISÃO';hint.style.opacity='1';brandEl.classList.remove('hide');updateResourceUI();updateTypeUI();
     makeActive();
   }
@@ -219,7 +236,8 @@
     const grad=ctx.createLinearGradient(0,0,0,W.h);grad.addColorStop(0,'#080b19');grad.addColorStop(.49,'#11152c');grad.addColorStop(.74,'#211329');grad.addColorStop(1,'#090c17');ctx.fillStyle=grad;ctx.fillRect(0,0,W.w,W.h);
     const glow=ctx.createRadialGradient(W.w*.51,W.h*.62,0,W.w*.51,W.h*.62,W.w*.55);glow.addColorStop(0,'rgba(190,45,104,.15)');glow.addColorStop(.45,'rgba(59,58,136,.09)');glow.addColorStop(1,'rgba(3,7,18,0)');ctx.fillStyle=glow;ctx.fillRect(0,0,W.w,W.h);
     for(const s of stars){const a=.22+.72*(.5+.5*Math.sin(t*s.speed+s.phase));ctx.globalAlpha=a;ctx.fillStyle=s.color;ctx.shadowBlur=s.r*5;ctx.shadowColor=s.color;ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fill();}ctx.globalAlpha=1;ctx.shadowBlur=0;
-    for(const c of clouds){c.x+=c.speed*.016;if(c.x>W.w+180)c.x=-220;const par=camera*.045;ctx.globalAlpha=c.a;ctx.fillStyle='#91a9df';ctx.filter='blur(17px)';ctx.beginPath();ctx.ellipse(c.x,(c.y+par)%(W.h*.6),105*c.s,20*c.s,0,0,Math.PI*2);ctx.fill();ctx.filter='none';}ctx.globalAlpha=1;
+    if(!cloudSprite)makeCloudSprite();
+    for(const c of clouds){c.x+=c.speed*.016;if(c.x>W.w+180)c.x=-220;const par=camera*.045,y=(c.y+par)%(W.h*.6),sw=cloudSprite.w*c.s,sh=cloudSprite.h*c.s;ctx.globalAlpha=c.a;ctx.drawImage(cloudSprite.el,c.x-sw/2,y-sh/2,sw,sh);}ctx.globalAlpha=1;
   }
   function drawCity(){
     buildings.forEach((arr,li)=>{const par=[.035,.075,.14][li], col=['#101629','#0c1423','#09111e'][li];ctx.save();ctx.translate(0,Math.sin(t*.12+li)*2-camera*par);
@@ -268,7 +286,7 @@
     const perfect=Math.abs(active.x-base.x)<=Math.max(4,base.width*.027);
     if(overlap<Math.max(5,base.width*.045)){playSound('miss');active.miss=true;state='fallingout';shake=19;shakeTime=.65;spawnParticles(active.x,screenY(active.y+blockH),false);failAt=performance.now()+700;return;}
     playSound(perfect?'perfect':active.type==='wood'?'wood':'stone');
-    if(perfect){active.x=base.x;active.width=base.width;active.perfect=true;combo++;best=Math.max(best,combo);comboEl.textContent='× '+combo;comboEl.classList.add('hot');comboCaption.textContent=combo>=3?'SOBRECARGA':'PRECISÃO';toast.textContent=combo>=3?'COMBO × '+combo:'ENCAIXE PERFEITO';toast.classList.remove('show');void toast.offsetWidth;toast.classList.add('show');flash.classList.remove('on');void flash.offsetWidth;flash.classList.add('on');spawnParticles(active.x,screenY(active.y),true);laykaCheer(true);}
+    if(perfect){active.x=base.x;active.width=base.width;active.perfect=true;combo++;comboEl.textContent='× '+combo;comboEl.classList.add('hot');comboCaption.textContent=combo>=3?'SOBRECARGA':'PRECISÃO';toast.textContent=combo>=3?'COMBO × '+combo:'ENCAIXE PERFEITO';toast.classList.remove('show');void toast.offsetWidth;toast.classList.add('show');flash.classList.remove('on');void flash.offsetWidth;flash.classList.add('on');spawnParticles(active.x,screenY(active.y),true);laykaCheer(true);}
     else{active.x=(left+right)/2;active.width=overlap;active.perfect=false;combo=0;comboEl.textContent='× 0';comboEl.classList.remove('hot');comboCaption.textContent='PRECISÃO';spawnParticles(active.x,screenY(active.y+blockH),false);}
     blocks.push({x:active.x,y:base.y-blockH,width:active.width,height:blockH,perfect:active.perfect,type:active.type});
     if(!perfect)laykaCheer(false);
@@ -313,6 +331,7 @@
   }
   /* ===== fim LAYKA ===== */
   function update(dt,now){t+=dt;updateCrane(dt);camera+=(cameraTarget-camera)*(1-Math.exp(-dt*2.1));
+    if(blocks.length>1){let n=0;while(blocks.length>1&&screenY(blocks[0].y)>W.h+200&&n<8){blocks.shift();n++;}}
     if(state==='playing'){woodInventory+=woodRate*dt;stoneInventory+=stoneRate*dt;}resourceUiTimer+=dt;if(resourceUiTimer>=.1){resourceUiTimer=0;updateResourceUI();}
     resourceSpawnTimer-=dt;if(resourceSpawnTimer<=0){groundResources.push({x:rand(14,W.w-14),y:W.h-rand(35,46),type:Math.random()<.52?'tree':'ore',age:0,life:rand(5,9),size:rand(.72,1.15)});resourceSpawnTimer=rand(.9,1.8);}for(let i=groundResources.length-1;i>=0;i--){groundResources[i].age+=dt;if(groundResources[i].age>=groundResources[i].life)groundResources.splice(i,1);}
     if(active&&active.falling){active.vy+=gravity*dt;active.y+=active.vy*dt;const target=blocks[blocks.length-1].y-blockH;if(!active.miss&&active.y>=target){active.y=target;placeOrMiss();}}
@@ -327,7 +346,7 @@
   typeToggle.addEventListener('click',e=>{e.stopPropagation();toggleBlockType();});
   soundToggle.addEventListener('click',e=>{e.stopPropagation();toggleSound();});
   window.addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();unlockAudio();if(state==='gameover')initGame();else toggleBlockType();}else if(e.code==='Enter'){e.preventDefault();unlockAudio();if(state==='gameover'){playSound('restart');initGame();}else release();}});
-  window.addEventListener('resize',()=>{resize();});
+  window.addEventListener('resize',scheduleResize);
   updateSoundButton();resize();setTimeout(layoutHud,300);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(layoutHud);requestAnimationFrame(loop);
 })();
 </script>
